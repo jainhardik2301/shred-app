@@ -1,3 +1,4 @@
+import API_BASE_URL from "../config/api";
 import {
   formatWeight,
   formatHeight,
@@ -253,7 +254,7 @@ export async function askAICoach(
   };
 
   const response =
-    await fetch("https://shred-ai-us.onrender.com/api/coach",
+    await fetch(`${API_BASE_URL}/api/coach`,
       {
         method: "POST",
 

@@ -1,3 +1,4 @@
+import API_BASE_URL from "../../config/api";
 import { useEffect, useState } from "react";
 
 export default function ExerciseList() {
@@ -23,14 +24,9 @@ export default function ExerciseList() {
         setIsSearching(true);
         setSearchError("");
 
-        const API_BASE_URL =
-  import.meta.env.DEV
-    ? "http://localhost:3001"
-    : "https://shred-ai-us.onrender.com";
-
-const response = await fetch(
-  `${API_BASE_URL}/api/exercise-search?q=${encodeURIComponent(search)}`
-);
+        const response = await fetch(
+          `${API_BASE_URL}/api/exercise-search?q=${encodeURIComponent(search)}`
+        );
 
         if (!response.ok) {
           throw new Error("Exercise search failed.");

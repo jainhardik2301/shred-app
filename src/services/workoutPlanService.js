@@ -1,8 +1,4 @@
-const API_BASE_URL =
-  import.meta.env.DEV
-    ? "http://localhost:3001"
-    : "https://shred-ai-us.onrender.com";
-
+import API_BASE_URL from "../config/api";
 export async function generateWorkoutPlan(profile) {
   const response = await fetch(
     `${API_BASE_URL}/api/workout-plan/generate`,

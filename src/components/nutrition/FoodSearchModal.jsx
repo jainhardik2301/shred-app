@@ -1,3 +1,4 @@
+import API_BASE_URL from "../../config/api";
 import {
   useEffect,
   useState,
@@ -159,7 +160,7 @@ export default function FoodSearchModal({
 
             const response =
               await fetch(
-                `https://shred-ai-us.onrender.com/api/food-search?q=${encodeURIComponent(
+                `${API_BASE_URL}/api/food-search?q=${encodeURIComponent(
                   query
                 )}`,
                 {

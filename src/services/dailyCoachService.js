@@ -1,8 +1,4 @@
-const API_BASE_URL =
-  import.meta.env.DEV
-    ? "http://localhost:3001"
-    : "https://shred-ai-us.onrender.com";
-
+import API_BASE_URL from "../config/api";
 export async function generateDailyCoachInsight(
   coachData
 ) {
