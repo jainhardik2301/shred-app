@@ -1,19 +1,45 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
+import { createAuthMiddleware, createRateLimiter, validateApiRequest, safeApiError } from "./middleware/security.js";
 import { GoogleGenAI } from "@google/genai";
 import { buildCoachContext } from "./utils/buildCoachContext.js";
 
-dotenv.config({ path: "../.env" });
+// Resolve the root .env consistently regardless of the working directory.
+dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)), quiet: true });
 
 const app = express();
+app.disable("x-powered-by");
 
-app.use(cors());
-app.use(express.json());
-
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
+const allowedOrigins = new Set((process.env.CORS_ALLOWED_ORIGINS ||
+  "https://shred-gx2j.onrender.com,http://localhost:5173,http://127.0.0.1:5173")
+  .split(",").map((value) => value.trim()).filter(Boolean));
+app.use((req, res, next) => {
+  const origin = req.get("origin");
+  if (origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({ error: "Origin not allowed." });
+  }
+  return next();
 });
+app.use(cors({
+  origin: (origin, callback) => callback(null, Boolean(origin && allowedOrigins.has(origin))),
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  maxAge: 600,
+}));
+app.get("/health", (_req, res) => res.json({ status: "ok" }));
+
+const requireAuth = createAuthMiddleware({
+  url: (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || "").trim(),
+  key: (process.env.SUPABASE_PUBLISHABLE_KEY || process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "").trim(),
+});
+app.use("/api", (_req, res, next) => { res.set("Cache-Control", "no-store"); next(); });
+app.use("/api", requireAuth, createRateLimiter(), express.json({ limit: "512kb" }), validateApiRequest);
+
+const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+if (!geminiApiKey) throw new Error("GEMINI_API_KEY environment variable is missing.");
+const ai = new GoogleGenAI({ vertexai: false, apiKey: geminiApiKey });
 
 app.post("/api/coach", async (req, res) => {
   try {
@@ -59,10 +85,7 @@ Keep the answer concise unless the user asks for detail.
         "I couldn't generate a response.",
     });
   } catch (error) {
-    console.error(
-      "Gemini API Error:",
-      error
-    );
+    safeApiError("Gemini API Error:", error);
 
     res.status(500).json({
       error:
@@ -285,10 +308,7 @@ Return exactly:
     });
 
   } catch (error) {
-    console.error(
-      "Food Search Error:",
-      error
-    );
+    safeApiError("Food Search Error:", error);
 
     return res.status(500).json({
       error:
@@ -557,10 +577,7 @@ Return exactly:
     });
 
   } catch (error) {
-    console.error(
-      "Exercise Search Error:",
-      error
-    );
+    safeApiError("Exercise Search Error:", error);
 
     return res
       .status(500)
@@ -911,10 +928,7 @@ Return exactly this structure:
     });
 
   } catch (error) {
-    console.error(
-      "Workout Plan Generation Error:",
-      error
-    );
+    safeApiError("Workout Plan Generation Error:", error);
 
     return res.status(500).json({
       error:
@@ -1113,10 +1127,7 @@ RETURN EXACTLY THIS STRUCTURE:
       source: "AI",
     });
   } catch (error) {
-    console.error(
-      "Assessment Generation Error:",
-      error
-    );
+    safeApiError("Assessment Generation Error:", error);
 
     return res.status(500).json({
       error:
@@ -1329,9 +1340,6 @@ text = text
   .replace(/```/g, "")
   .trim();
 
-const dailyCoach =
-  JSON.parse(text);
-
     const nutritionPlan = JSON.parse(text);
 
     return res.json({
@@ -1344,10 +1352,7 @@ const dailyCoach =
       source: "AI",
     });
   } catch (error) {
-    console.error(
-      "Nutrition Plan Generation Error:",
-      error
-    );
+    safeApiError("Nutrition Plan Generation Error:", error);
 
     return res.status(500).json({
       error:
@@ -1371,10 +1376,6 @@ app.post("/api/daily-coach/generate", async (req, res) => {
 
     const coachContext = buildCoachContext(req.body);
 
-    console.log("\n========== COACH CONTEXT ==========");
-console.dir(coachContext, { depth: null });
-console.log("===================================\n");
-    
     if (!onboardingProfile) {
       return res.status(400).json({
         error: "Onboarding profile is required.",
@@ -1645,16 +1646,22 @@ let text = response.text || "";
     res.json(dailyCoach);
 
   } catch (error) {
-    console.error(
-      "Daily Coach Generation Error:",
-      error
-    );
+    safeApiError("Daily Coach Generation Error:", error);
 
     res.status(500).json({
       error:
         "Unable to generate today's coaching insight.",
     });
   }
+});
+
+app.use("/api", (_req, res) => res.status(404).json({ error: "API endpoint not found." }));
+app.use((error, _req, res, next) => {
+  if (res.headersSent) return next(error);
+  if (error.type === "entity.too.large") return res.status(413).json({ error: "Request is too large." });
+  if (error.type === "entity.parse.failed") return res.status(400).json({ error: "Invalid JSON request." });
+  safeApiError("Request processing error", error);
+  return res.status(500).json({ error: "Unable to process request." });
 });
 
 const PORT = process.env.PORT || 3001;

@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createAuthMiddleware, createRateLimiter, validateApiRequest } from '../middleware/security.js';
+const token = 'abc.def.ghi';
+const validUser = { id: 'user-1', role: 'authenticated', is_anonymous: false };
+function response() { return { code: 200, headers: {}, status(n) { this.code=n; return this; }, json(body) { this.body=body; return this; }, set(k,v){this.headers[k]=v;return this;} }; }
+const request = (authorization) => ({get: () => authorization});
+const auth = (fetchImpl) => createAuthMiddleware({url:'https://example.supabase.co',key:'public-key',fetchImpl});
+const provider = (status,body) => async () => ({ok:status===200,status,json:async()=>body});
+test('missing token is rejected without a network call',async()=>{ const r=response(); await auth(()=>assert.fail('network'))(request(),r,()=>assert.fail('next'));assert.equal(r.code,401);});
+test('valid token is verified by Supabase, not decoded locally',async()=>{const r=response(),q=request('Bearer '+token);let next=false;await auth(async (url,opts)=>{assert.equal(url,'https://example.supabase.co/auth/v1/user');assert.equal(opts.headers.Authorization,'Bearer '+token);assert.equal(opts.headers.apikey,'public-key');return {ok:true,status:200,json:async()=>validUser};})(q,r,()=>{next=true});assert.equal(q.authUserId,'user-1');assert.equal(next,true);});
+test('invalid token is rejected',async()=>{const r=response();await auth(provider(401,{}))(request('Bearer '+token),r,()=>assert.fail());assert.equal(r.code,401);});
+test('anonymous sessions are rejected',async()=>{const r=response();await auth(provider(200,{...validUser,is_anonymous:true}))(request('Bearer '+token),r,()=>assert.fail());assert.equal(r.code,401);});
+test('auth provider outage fails closed',async()=>{const r=response();await auth(async()=>{throw Error('network')})(request('Bearer '+token),r,()=>assert.fail());assert.equal(r.code,503);});
+test('per-user and global rate limits, reset on next window',()=>{let t=0;const limit=createRateLimiter({now:()=>t,perUser:2,global:3});const run=id=>{const r=response();let next=false;limit({authUserId:id},r,()=>next=true);return {r,next};};assert.equal(run('a').next,true);assert.equal(run('a').next,true);assert.equal(run('a').r.code,429);assert.equal(run('b').next,true);assert.equal(run('c').r.code,429);t=60000;assert.equal(run('c').next,true);});
+test('daily limits persist across minutes but reset on new UTC day',()=>{let t=0;const limit=createRateLimiter({now:()=>t,dailyUser:1,dailyGlobal:2});const run=id=>{const r=response();limit({authUserId:id},r,()=>{});return r;};assert.equal(run('a').code,200);t=60000;assert.equal(run('a').code,429);assert.equal(run('b').code,200);assert.equal(run('c').code,429);t=86400000;assert.equal(run('c').code,200);});
+test('rate limit requires authenticated user ID',()=>{const r=response();createRateLimiter()({},r,()=>assert.fail());assert.equal(r.code,401);});
+test('valid requests pass and malformed requests are rejected',()=>{const run=q=>{const r=response();let next=false;validateApiRequest(q,r,()=>next=true);return {r,next};};assert.equal(run({method:'GET',path:'/food-search',query:{q:'paneer'}}).next,true);assert.equal(run({method:'GET',path:'/food-search',query:{q:['a','b']}}).r.code,400);assert.equal(run({method:'POST',path:'/coach',is:()=>true,body:{message:'hello',context:{}}}).next,true);assert.equal(run({method:'POST',path:'/coach',is:()=>true,body:{message:7}}).r.code,400);assert.equal(run({method:'POST',path:'/daily-coach/generate',is:()=>true,body:{onboardingProfile:{}}}).r.code,400);assert.equal(run({method:'POST',path:'/coach',is:()=>false}).r.code,415);});
