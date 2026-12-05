@@ -41,11 +41,18 @@ export default function buildCoachData({
       workoutInProgress: Boolean(activeWorkout),
     },
 
-    workoutCompletedToday,
+    workoutCompletedToday: Boolean(workoutCompletedToday),
 
-    coachHistory: appData?.coachHistory || [],
+    coachHistory: Array.isArray(appData?.coachHistory)
+      ? appData.coachHistory
+      : [],
 
-    coachTrends: appData?.coachTrends || {},
+    coachTrends:
+      appData?.coachTrends &&
+      typeof appData.coachTrends === "object" &&
+      !Array.isArray(appData.coachTrends)
+        ? appData.coachTrends
+        : {},
 
     currentDateTime: new Date().toISOString(),
   };
