@@ -134,6 +134,7 @@ nutritionPlan: null,
 
 // AI-generated daily coaching insight
 dailyCoach: null,
+  weeklyReviews: {},
 };
 
 function initializeData() {
@@ -240,10 +241,9 @@ export function AppProvider({
   const [appData, setAppData] =
     useState(defaultData);
 
-  const [
-    cloudReady,
-    setCloudReady,
-  ] = useState(false);
+  // Associate hydrated data with its authenticated account before enabling saves.
+  const [loadedUserId, setLoadedUserId] = useState(null);
+  const cloudReady = Boolean(!authLoading && user?.id && loadedUserId === user.id);
 
   const saveTimerRef =
     useRef(null);
@@ -257,11 +257,11 @@ export function AppProvider({
 
       if (!user) {
         setAppData(defaultData);
-        setCloudReady(false);
+        setLoadedUserId(null);
         return;
       }
 
-      setCloudReady(false);
+      setLoadedUserId(null);
 
       const {
         data,
@@ -282,7 +282,7 @@ export function AppProvider({
 
         // A failed read must never be followed by a save of empty defaults.
         setAppData(defaultData);
-        setCloudReady(false);
+        setLoadedUserId(null);
 
         return;
       }
@@ -381,7 +381,7 @@ export function AppProvider({
         });
       }
 
-      setCloudReady(true);
+      setLoadedUserId(user.id);
     }
 
     loadCloudData();

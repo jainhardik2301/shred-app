@@ -1,5 +1,6 @@
 import { useApp } from "../../contexts/AppContext";
 import PageLayout from "../../components/ui/PageLayout";
+import DashboardWeeklyReview from "../../components/dashboard/DashboardWeeklyReview";
 import DashboardMain from "../../components/dashboard/DashboardMain";
 import DashboardFooter from "../../components/dashboard/DashboardFooter";
 import EmptyState from "../../components/ui/EmptyState";
@@ -23,6 +24,8 @@ export default function Dashboard() {
     >
 
       <DashboardMain />
+
+      <DashboardWeeklyReview />
 
       <DashboardFooter />
 
