@@ -1102,6 +1102,8 @@ function updateMeal(
           },
           () => ({
             reps: targetReps,
+            // Prefilled targets are not actual performed repetitions.
+            repsRecorded: false,
 
             weight: "",
 
@@ -1273,6 +1275,7 @@ function updateMeal(
 
                           [field]:
                             value,
+                          ...(field === "reps" ? { repsRecorded: true } : {}),
                         }
                       : set
                 ),
