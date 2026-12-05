@@ -9,6 +9,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthContext";
 import { exerciseLibrary } from "../data/exerciseLibrary";
+import { rolloverDailyHistory } from "../services/ai/AIHistoryService";
 
 
 const AppContext = createContext();
@@ -279,8 +280,9 @@ export function AppProvider({
           error
         );
 
+        // A failed read must never be followed by a save of empty defaults.
         setAppData(defaultData);
-        setCloudReady(true);
+        setCloudReady(false);
 
         return;
       }
@@ -479,143 +481,7 @@ export function AppProvider({
         "en-CA"
       );
 
-    setAppData((prev) => {
-      if (!prev) return prev;
-
-      const savedDate =
-        prev.currentDate ||
-        todayDate;
-
-      // SAME DAY — NOTHING TO ARCHIVE
-      if (
-        savedDate === todayDate
-      ) {
-        if (!prev.currentDate) {
-          return {
-            ...prev,
-            currentDate:
-              todayDate,
-          };
-        }
-
-        return prev;
-      }
-
-      // PREVIOUS DAY DATA
-      const previousToday = {
-        ...defaultData.today,
-        ...(prev.today || {}),
-      };
-
-      const previousMeals =
-        Array.isArray(prev.meals)
-          ? prev.meals
-          : [];
-
-      const previousWorkouts =
-        Array.isArray(
-          prev.workoutHistory
-        )
-          ? prev.workoutHistory.filter(
-              (workout) => {
-                const date =
-                  workout?.completedAt ||
-                  workout?.startedAt;
-
-                if (!date) {
-                  return false;
-                }
-
-                return (
-                  new Date(
-                    date
-                  ).toLocaleDateString(
-                    "en-CA"
-                  ) === savedDate
-                );
-              }
-            )
-          : [];
-
-      const existingDay =
-        prev.dailyHistory?.[
-          savedDate
-        ] || {};
-
-      return {
-        ...prev,
-
-        currentDate:
-          todayDate,
-
-        dailyHistory: {
-          ...(prev.dailyHistory ||
-            {}),
-
-          [savedDate]: {
-            ...existingDay,
-
-            date: savedDate,
-
-            nutrition: {
-              calories:
-                Number(
-                  previousToday
-                    .calories
-                ) || 0,
-
-              protein:
-                Number(
-                  previousToday
-                    .protein
-                ) || 0,
-
-              carbs:
-                Number(
-                  previousToday
-                    .carbs
-                ) || 0,
-
-              fat:
-                Number(
-                  previousToday
-                    .fat
-                ) || 0,
-            },
-
-            habits: {
-              water:
-                Number(
-                  previousToday.water
-                ) || 0,
-
-              steps:
-                Number(
-                  previousToday.steps
-                ) || 0,
-
-              sleep:
-                Number(
-                  previousToday.sleep
-                ) || 0,
-            },
-
-            meals:
-              previousMeals,
-
-            workouts:
-              previousWorkouts,
-          },
-        },
-
-        // RESET ONLY DAILY DATA
-        today: {
-          ...defaultData.today,
-        },
-
-        meals: [],
-      };
-    });
+    setAppData((prev) => rolloverDailyHistory(prev, todayDate));
   }
 
   // CHECK IMMEDIATELY AFTER

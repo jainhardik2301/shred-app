@@ -1,27 +1,12 @@
-import {
-  buildHistoryEntry,
-  updateHistory,
-  buildTrendSummary,
-} from "./AIHistoryService";
+import { buildCoachHistory, buildTrendSummary } from "./AIHistoryService.js";
 
-export function updateCoachMemory(appData, dailyCoach) {
-  const history = appData?.coachHistory || [];
+// Derived on demand; never append history when Gemini generates an insight.
+export function buildCoachMemory(appData = {}, now = new Date()) {
+  const coachHistory = buildCoachHistory(appData, now);
+  return { coachHistory, coachTrends: buildTrendSummary(coachHistory, now) };
+}
 
-  const entry = buildHistoryEntry(
-    appData,
-    dailyCoach
-  );
-
-  const newHistory = updateHistory(
-    history,
-    entry
-  );
-
-  const trends =
-    buildTrendSummary(newHistory);
-
-  return {
-    coachHistory: newHistory,
-    coachTrends: trends,
-  };
+// Compatibility for callers of the original service. The AI response is ignored.
+export function updateCoachMemory(appData) {
+  return buildCoachMemory(appData);
 }

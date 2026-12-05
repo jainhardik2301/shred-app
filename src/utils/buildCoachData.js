@@ -1,3 +1,5 @@
+import { buildCoachMemory } from "../services/ai/AICoachMemory.js";
+
 export default function buildCoachData({
   appData,
   nutritionPlan,
@@ -14,8 +16,14 @@ export default function buildCoachData({
   activeWorkout,
   workoutCompletedToday,
 }) {
+  const now = new Date();
+  const memory = buildCoachMemory(appData, now);
+  const profile = appData?.onboardingProfile || {};
+  const weight = Number(appData?.profile?.weight);
   return {
-    onboardingProfile: appData?.onboardingProfile || {},
+    onboardingProfile: Number.isFinite(weight) && weight > 0
+      ? { ...profile, weight }
+      : profile,
 
     assessment: appData?.assessment || {},
 
@@ -43,17 +51,8 @@ export default function buildCoachData({
 
     workoutCompletedToday: Boolean(workoutCompletedToday),
 
-    coachHistory: Array.isArray(appData?.coachHistory)
-      ? appData.coachHistory
-      : [],
+    ...memory,
 
-    coachTrends:
-      appData?.coachTrends &&
-      typeof appData.coachTrends === "object" &&
-      !Array.isArray(appData.coachTrends)
-        ? appData.coachTrends
-        : {},
-
-    currentDateTime: new Date().toISOString(),
+    currentDateTime: now.toISOString(),
   };
 }

@@ -20,7 +20,7 @@ export default function createCoachContextHash(data = {}) {
   ].join("-");
 
   const payload = {
-    version: 2,
+    version: 3,
     localDay: day,
     onboarding: data.onboardingProfile || {},
     assessment: data.assessment || {},
@@ -29,9 +29,11 @@ export default function createCoachContextHash(data = {}) {
     todayWorkout: data.todayWorkout || {},
     progress: data.todayProgress || {},
     completed: Boolean(data.workoutCompletedToday),
+    history: data.coachHistory || [],
+    trends: data.coachTrends || {},
   };
 
-  // Exclude generated coachHistory/coachTrends and the exact timestamp:
-  // saving an AI response must not cause another AI request by itself.
+  // Memory is now derived from canonical fitness records, not AI output.
+  // Include it to invalidate on genuine historical edits; omit exact time and insight.
   return JSON.stringify(stableValue(payload));
 }

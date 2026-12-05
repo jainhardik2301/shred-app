@@ -2,7 +2,6 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { generateDailyCoachInsight } from "../services/dailyCoachService";
 import createCoachContextHash from "../utils/createCoachContextHash";
 import { AIRefreshManager } from "../services/ai/AIRefreshManager";
-import { updateCoachMemory } from "../services/ai/AICoachMemory";
 
 export default function useDailyCoach({
   coachData,
@@ -80,17 +79,9 @@ export default function useDailyCoach({
       snapshot.setAppData((prev) => {
         // A queued React update can run after a newer context is committed.
         if (!isCurrent()) return prev;
-        const memory = updateCoachMemory(prev, {
-          ...insight,
-          workoutCompletedToday:
-            snapshot.coachData?.workoutCompletedToday ??
-            snapshot.workoutCompletedToday ?? false,
-        });
-
         return {
           ...prev,
           dailyCoach: { ...insight, contextHash: requestHash },
-          ...memory,
         };
       });
     } catch (err) {
