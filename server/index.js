@@ -1,4 +1,5 @@
 import express from "express";
+import { createWeeklyReviewHandler } from "./utils/weeklyReview.js";
 import cors from "cors";
 import dotenv from "dotenv";
 import { fileURLToPath } from "node:url";
@@ -1654,6 +1655,8 @@ let text = response.text || "";
     });
   }
 });
+
+app.post("/api/weekly-review/generate", createWeeklyReviewHandler(ai, safeApiError));
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "API endpoint not found." }));
 app.use((error, _req, res, next) => {
