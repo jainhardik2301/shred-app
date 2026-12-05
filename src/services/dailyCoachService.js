@@ -1,8 +1,9 @@
+import apiFetch from "./apiFetch";
 import API_BASE_URL from "../config/api";
 export async function generateDailyCoachInsight(
   coachData
 ) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/daily-coach/generate`,
     {
       method: "POST",

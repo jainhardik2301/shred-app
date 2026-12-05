@@ -1,3 +1,4 @@
+import apiFetch from "./apiFetch";
 import API_BASE_URL from "../config/api";
 import {
   formatWeight,
@@ -254,7 +255,7 @@ export async function askAICoach(
   };
 
   const response =
-    await fetch(`${API_BASE_URL}/api/coach`,
+    await apiFetch(`${API_BASE_URL}/api/coach`,
       {
         method: "POST",
 

@@ -1,14 +1,17 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:3001";
+
+import API_BASE_URL from "../config/api";
+import apiFetch from "./apiFetch";
 
 export async function generateAssessment(onboardingProfile) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/assessment/generate`,
     {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json",
       },
+
       body: JSON.stringify(onboardingProfile),
     }
   );

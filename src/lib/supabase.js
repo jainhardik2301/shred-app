@@ -6,16 +6,6 @@ const supabaseUrl =
 const supabasePublishableKey =
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-console.log(
-  "Supabase URL:",
-  supabaseUrl
-);
-
-console.log(
-  "Supabase key loaded:",
-  !!supabasePublishableKey
-);
-
 if (
   !supabaseUrl ||
   !supabasePublishableKey

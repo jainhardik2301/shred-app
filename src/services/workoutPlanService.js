@@ -1,6 +1,7 @@
+import apiFetch from "./apiFetch";
 import API_BASE_URL from "../config/api";
 export async function generateWorkoutPlan(profile) {
-  const response = await fetch(
+  const response = await apiFetch(
     `${API_BASE_URL}/api/workout-plan/generate`,
     {
       method: "POST",

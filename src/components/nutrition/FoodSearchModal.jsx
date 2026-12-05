@@ -1,3 +1,4 @@
+import apiFetch from "../../services/apiFetch";
 import API_BASE_URL from "../../config/api";
 import {
   useEffect,
@@ -159,7 +160,7 @@ export default function FoodSearchModal({
             setSearchError("");
 
             const response =
-              await fetch(
+              await apiFetch(
                 `${API_BASE_URL}/api/food-search?q=${encodeURIComponent(
                   query
                 )}`,
