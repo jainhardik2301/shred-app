@@ -4,6 +4,7 @@ import DashboardWeeklyReview from "../../components/dashboard/DashboardWeeklyRev
 import DashboardAdaptiveIntelligence from "../../components/dashboard/DashboardAdaptiveIntelligence";
 import DashboardTrainingIntelligence from "../../components/dashboard/DashboardTrainingIntelligence";
 import DashboardNutritionWeightIntelligence from "../../components/dashboard/DashboardNutritionWeightIntelligence";
+import DashboardAdaptiveStrategy from "../../components/dashboard/DashboardAdaptiveStrategy";
 import DashboardMain from "../../components/dashboard/DashboardMain";
 import DashboardFooter from "../../components/dashboard/DashboardFooter";
 import EmptyState from "../../components/ui/EmptyState";
@@ -35,6 +36,8 @@ export default function Dashboard() {
       <DashboardTrainingIntelligence />
 
       <DashboardNutritionWeightIntelligence />
+
+      <DashboardAdaptiveStrategy />
 
       <DashboardFooter />
 

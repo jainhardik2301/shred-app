@@ -135,6 +135,7 @@ nutritionPlan: null,
 // AI-generated daily coaching insight
 dailyCoach: null,
   weeklyReviews: {},
+  adaptiveStrategyState: null,
 };
 
 function initializeData() {
