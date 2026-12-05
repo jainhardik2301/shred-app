@@ -253,7 +253,7 @@ export async function askAICoach(
   };
 
   const response =
-    await fetch("https://shred-ai.onrender.com/api/coach",
+    await fetch("https://shred-ai-us.onrender.com/api/coach",
       {
         method: "POST",
 

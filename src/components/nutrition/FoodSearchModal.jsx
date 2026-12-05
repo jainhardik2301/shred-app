@@ -159,7 +159,7 @@ export default function FoodSearchModal({
 
             const response =
               await fetch(
-                `https://shred-ai.onrender.com/api/food-search?q=${encodeURIComponent(
+                `https://shred-ai-us.onrender.com/api/food-search?q=${encodeURIComponent(
                   query
                 )}`,
                 {

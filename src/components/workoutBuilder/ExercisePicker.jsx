@@ -79,7 +79,7 @@ export default function ExercisePicker({
           const API_BASE_URL =
   import.meta.env.DEV
     ? "http://localhost:3001"
-    : "https://shred-ai.onrender.com";
+    : "https://shred-ai-us.onrender.com";
 
 const response = await fetch(
   `${API_BASE_URL}/api/exercise-search?q=${encodeURIComponent(search)}`
